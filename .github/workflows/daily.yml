@@ -1,0 +1,34 @@
+name: Daily Sudoku
+on:
+  schedule:
+    - cron: '23 9,17 * * *'
+      timezone: America/Detroit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency: daily-sudoku
+
+jobs:
+  publish:
+    if: github.repository == 'joesexplores/daily-sudoku' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: America/Detroit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Generate and publish once per day
+        run: |
+          python3 sudoku.py
+          git add puzzles/
+          if git diff --cached --quiet; then
+            echo "Already published today"
+            exit 0
+          fi
+          git config user.name joesexplores
+          git config user.email 195698891+joesexplores@users.noreply.github.com
+          git commit -m "Automated daily Sudoku for $(date +%F)"
+          git push origin HEAD:main
